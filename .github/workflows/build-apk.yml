@@ -53,6 +53,31 @@ jobs:
       - name: Capacitor Sync
         run: npx cap sync android
 
+      # ── Patch: Allow cleartext HTTP (for Socket.IO over HTTP) ─────────────────
+      - name: Patch Android network security config
+        run: |
+          # Create network_security_config.xml to allow all cleartext traffic
+          mkdir -p android/app/src/main/res/xml
+          cat > android/app/src/main/res/xml/network_security_config.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+            <base-config cleartextTrafficPermitted="true">
+              <trust-anchors>
+                <certificates src="system" />
+              </trust-anchors>
+            </base-config>
+          </network-security-config>
+          EOF
+
+          # Patch AndroidManifest.xml to reference network security config and allow cleartext
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          # Add networkSecurityConfig and usesCleartextTraffic to <application> tag
+          sed -i 's/<application/<application android:usesCleartextTraffic="true" android:networkSecurityConfig="@xml\/network_security_config"/' "$MANIFEST"
+
+          echo "✅ Network security config patched"
+          cat android/app/src/main/res/xml/network_security_config.xml
+
+
       # ── Gradle Wrapper Permissions ────────────────────────────────────────────
       - name: Make gradlew executable
         working-directory: ./android

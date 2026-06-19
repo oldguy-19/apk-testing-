@@ -3,7 +3,14 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 // ─── Socket ────────────────────────────────────────────────────────────────────
-const socket = io();
+const _serverUrl = window.NEXCHAT_SERVER_URL || '';
+const socket = io(_serverUrl, {
+  transports: ['websocket', 'polling'],
+  reconnectionAttempts: 10,
+  reconnectionDelay: 1000,
+  timeout: 10000,
+});
+
 
 // ─── State ─────────────────────────────────────────────────────────────────────
 const state = {

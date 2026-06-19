@@ -2,14 +2,11 @@
   "appId": "com.nexchat.rooms",
   "appName": "NexChat",
   "webDir": "client",
-  "server": {
-    "url": "http://10.0.2.2:3000",
-    "cleartext": true
-  },
   "android": {
     "allowMixedContent": true,
     "backgroundColor": "#080812",
-    "minWebViewVersion": 60
+    "minWebViewVersion": 60,
+    "useLegacyBridge": false
   },
   "plugins": {
     "SplashScreen": {
