@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+server/node_modules/
+
+# Uploads (user photos — don't commit)
+server/uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Android build outputs
+android/app/build/
+android/.gradle/
+android/build/
+
+# Capacitor
+android/.idea/
+
+# Environment
+.env
+.env.local
+
+# Editor
+.vscode/
+*.suo
+*.user

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NexChat — Real-Time Rooms</title>
+  <meta name="description" content="A real-time chat application with private rooms, photo sharing, and multi-user support." />
+  <meta name="theme-color" content="#0d0d1a" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Socket.IO -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-bg">
+      <div class="login-orb login-orb--1"></div>
+      <div class="login-orb login-orb--2"></div>
+      <div class="login-orb login-orb--3"></div>
+    </div>
+    <div class="login-card glass-card">
+      <div class="login-logo">
+        <div class="logo-icon">⚡</div>
+        <h1 class="logo-text">NexChat</h1>
+        <p class="logo-sub">Real-time. Private Rooms. Live.</p>
+      </div>
+      <div class="login-form">
+        <div class="input-group">
+          <label for="username-input">Your Display Name</label>
+          <input
+            id="username-input"
+            type="text"
+            placeholder="e.g. CoolUser42"
+            maxlength="24"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button id="login-btn" class="btn btn--primary btn--lg">
+          <span>Enter Chat</span>
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <p class="login-note">No account needed. Just a name.</p>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MAIN APP ═══════════════ -->
+  <div id="app" class="app hidden">
+
+    <!-- ─── Sidebar ─────────────────────────────── -->
+    <aside id="sidebar" class="sidebar glass-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <span class="sidebar-logo-icon">⚡</span>
+          <span class="sidebar-logo-text">NexChat</span>
+        </div>
+        <button id="sidebar-toggle" class="icon-btn sidebar-close-btn" aria-label="Close sidebar">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- User Badge -->
+      <div id="user-badge" class="user-badge">
+        <div id="user-avatar" class="avatar avatar--md"></div>
+        <div class="user-info">
+          <span id="user-name" class="user-name"></span>
+          <span class="user-status">● Online</span>
+        </div>
+      </div>
+
+      <!-- Rooms Section -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <span>Rooms</span>
+          <button id="new-room-btn" class="icon-btn icon-btn--sm" aria-label="Create room" title="Create Room">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+        </div>
+        <div id="room-list" class="room-list"></div>
+      </div>
+
+      <!-- Online Users Section -->
+      <div class="sidebar-section">
+        <div class="sidebar-section-header">
+          <span>Online Users</span>
+          <span id="user-count" class="badge">0</span>
+        </div>
+        <div id="user-list" class="user-list"></div>
+      </div>
+    </aside>
+
+    <!-- ─── Sidebar Overlay ──────────────────────── -->
+    <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+
+    <!-- ─── Main Chat Area ───────────────────────── -->
+    <main class="chat-main">
+
+      <!-- Chat Header -->
+      <header class="chat-header glass-header">
+        <div class="chat-header-left">
+          <button id="menu-btn" class="icon-btn menu-btn" aria-label="Open sidebar">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div class="chat-room-info">
+            <h2 id="current-room-name" class="room-title"># General</h2>
+            <span id="current-room-users" class="room-subtitle">0 members</span>
+          </div>
+        </div>
+        <div class="chat-header-right">
+          <button id="join-room-btn" class="btn btn--ghost btn--sm" aria-label="Join private room">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Join Room
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Area -->
+      <div id="messages-area" class="messages-area">
+        <div id="messages-container" class="messages-container"></div>
+        <div id="typing-indicator" class="typing-indicator hidden">
+          <div class="typing-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <span id="typing-text" class="typing-text"></span>
+        </div>
+      </div>
+
+      <!-- Input Bar -->
+      <div class="chat-input-bar glass-footer">
+        <!-- Photo upload trigger -->
+        <button id="photo-btn" class="icon-btn icon-btn--accent" aria-label="Share photo" title="Share Photo">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <input type="file" id="photo-input" accept="image/*" class="hidden" aria-label="Select photo" />
+
+        <!-- Emoji trigger -->
+        <button id="emoji-btn" class="icon-btn icon-btn--accent" aria-label="Emoji picker" title="Emoji">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        </button>
+
+        <!-- Text input -->
+        <div class="message-input-wrap">
+          <textarea
+            id="message-input"
+            class="message-input"
+            placeholder="Type a message…"
+            rows="1"
+            maxlength="2000"
+            aria-label="Message input"
+          ></textarea>
+        </div>
+
+        <!-- Send button -->
+        <button id="send-btn" class="btn btn--primary btn--icon" aria-label="Send message">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+
+      <!-- Emoji Picker -->
+      <div id="emoji-picker" class="emoji-picker glass-card hidden"></div>
+    </main>
+  </div>
+
+  <!-- ═══════════════ MODALS ═══════════════ -->
+
+  <!-- Create Room Modal -->
+  <div id="create-room-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h3 id="create-room-title">Create a Room</h3>
+        <button class="icon-btn modal-close" data-modal="create-room-modal" aria-label="Close">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group">
+          <label for="room-name-input">Room Name</label>
+          <input id="room-name-input" type="text" placeholder="e.g. Gaming, Work, Fun" maxlength="30" />
+        </div>
+        <div class="toggle-group">
+          <label class="toggle-label" for="private-toggle">
+            <div>
+              <span>Private Room</span>
+              <small>Only joinable via invite code</small>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="private-toggle" role="switch" />
+              <span class="toggle-slider"></span>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" data-modal="create-room-modal">Cancel</button>
+        <button id="create-room-confirm" class="btn btn--primary">Create Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Join Room Modal -->
+  <div id="join-room-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="join-room-title">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h3 id="join-room-title">Join a Private Room</h3>
+        <button class="icon-btn modal-close" data-modal="join-room-modal" aria-label="Close">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="input-group">
+          <label for="room-code-input">Room Code</label>
+          <input id="room-code-input" type="text" placeholder="e.g. A1B2C3" maxlength="8" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--ghost" data-modal="join-room-modal">Cancel</button>
+        <button id="join-room-confirm" class="btn btn--primary">Join Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room Created Modal (shows invite code) -->
+  <div id="room-code-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="room-code-title">
+    <div class="modal glass-card">
+      <div class="modal-header">
+        <h3 id="room-code-title">Room Created! 🎉</h3>
+        <button class="icon-btn modal-close" data-modal="room-code-modal" aria-label="Close">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); margin-bottom: 1rem;">Share this code with people you want to invite:</p>
+        <div class="code-display">
+          <span id="room-invite-code" class="invite-code"></span>
+          <button id="copy-code-btn" class="btn btn--ghost btn--sm" aria-label="Copy code">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn--primary" data-modal="room-code-modal">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <button id="lightbox-close" class="lightbox-close icon-btn" aria-label="Close image">
+      <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Full size image" class="lightbox-img" />
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/emoji.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
